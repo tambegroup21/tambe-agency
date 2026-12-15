@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, Moon, Sun } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
+import { sanitizeSafeExternalUrl } from '../utils/agencyLogic';
 
 interface FooterProps {
   isDark: boolean;
@@ -91,18 +92,22 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            {AGENCY_CONFIG.socials.map((social) => (
-              <a
-                key={social.name}
-                href={social.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={social.name}
-                className="w-10 h-10 rounded-full border border-black/10 dark:border-white/12 flex items-center justify-center text-[var(--text-secondary)] hover:text-[#2B4DFF] hover:border-[#2B4DFF] transition-colors"
-              >
-                <SocialIcon name={social.name} />
-              </a>
-            ))}
+            {AGENCY_CONFIG.socials.map((social) => {
+              const safeHref = sanitizeSafeExternalUrl(social.url);
+              if (!safeHref) return null;
+              return (
+                <a
+                  key={social.name}
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.name}
+                  className="w-10 h-10 rounded-full border border-black/10 dark:border-white/12 flex items-center justify-center text-[var(--text-secondary)] hover:text-[#2B4DFF] hover:border-[#2B4DFF] transition-colors"
+                >
+                  <SocialIcon name={social.name} />
+                </a>
+              );
+            })}
 
             <button
               type="button"

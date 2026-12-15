@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ExternalLink, FileSpreadsheet, LogOut, Plus, RefreshCw } from 'lucide-react';
+import { sanitizeGoogleFormId, sanitizeSafeExternalUrl } from '../utils/agencyLogic';
 import {
   createTambeEnquiryGoogleForm,
   fetchGoogleFormDetails,
@@ -89,8 +90,9 @@ export const GoogleFormsPanel: React.FC = () => {
 
   const handleLoadForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formIdInput.trim()) {
-      setErrorMsg('Enter a Google Form ID to load its fields and responses.');
+    const sanitizedFormId = sanitizeGoogleFormId(formIdInput);
+    if (!sanitizedFormId || sanitizedFormId.length < 8) {
+      setErrorMsg('Enter a valid Google Form ID to load its fields and responses.');
       return;
     }
 
@@ -104,7 +106,7 @@ export const GoogleFormsPanel: React.FC = () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const details = await fetchGoogleFormDetails(token, formIdInput);
+      const details = await fetchGoogleFormDetails(token, sanitizedFormId);
       setActiveForm(details);
       const list = await fetchGoogleFormResponses(token, details.formId, details.questionMap);
       setResponses(list);
@@ -227,9 +229,9 @@ export const GoogleFormsPanel: React.FC = () => {
                     ID: {activeForm.formId}
                   </p>
                 </div>
-                {activeForm.responderUri && (
+                {sanitizeSafeExternalUrl(activeForm.responderUri, ['docs.google.com', 'forms.gle']) && (
                   <a
-                    href={activeForm.responderUri}
+                    href={sanitizeSafeExternalUrl(activeForm.responderUri, ['docs.google.com', 'forms.gle'])}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#2B4DFF] hover:underline whitespace-nowrap"

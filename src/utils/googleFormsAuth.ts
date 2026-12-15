@@ -7,6 +7,7 @@ import {
   type User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { sanitizeGoogleFormId } from './agencyLogic';
 
 export const GOOGLE_FORMS_SCOPES = [
   'https://www.googleapis.com/auth/forms.body',
@@ -97,12 +98,14 @@ export async function createTambeEnquiryGoogleForm(
   });
 
   if (!createRes.ok) {
-    const errText = await createRes.text();
-    throw new Error(`Failed to create Google Form (${createRes.status}): ${errText}`);
+    throw new Error(`Failed to create Google Form (HTTP ${createRes.status}). Please verify permissions and try again.`);
   }
 
   const created = await createRes.json();
-  const safeFormId = encodeURIComponent(String(created.formId).trim());
+  const safeFormId = encodeURIComponent(sanitizeGoogleFormId(String(created.formId ?? '')));
+  if (!safeFormId) {
+    throw new Error('Google Forms did not return a valid form identifier.');
+  }
 
   const batchPayload = {
     requests: [
@@ -201,8 +204,7 @@ export async function createTambeEnquiryGoogleForm(
   );
 
   if (!updateRes.ok) {
-    const errText = await updateRes.text();
-    throw new Error(`Form created, but adding fields failed (${updateRes.status}): ${errText}`);
+    throw new Error(`Form created, but adding fields failed (HTTP ${updateRes.status}).`);
   }
 
   return fetchGoogleFormDetails(accessToken, created.formId);
@@ -212,14 +214,17 @@ export async function fetchGoogleFormDetails(
   accessToken: string,
   formId: string
 ): Promise<GoogleFormMetadata> {
-  const safeFormId = encodeURIComponent(formId.trim());
+  const cleanId = sanitizeGoogleFormId(formId);
+  if (!cleanId) {
+    throw new Error('Invalid Google Form ID format.');
+  }
+  const safeFormId = encodeURIComponent(cleanId);
   const res = await fetch(`https://forms.googleapis.com/v1/forms/${safeFormId}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Unable to fetch Google Form (${res.status}): ${errText}`);
+    throw new Error(`Unable to fetch Google Form (HTTP ${res.status}).`);
   }
 
   const data = await res.json();
@@ -234,7 +239,7 @@ export async function fetchGoogleFormDetails(
   }
 
   return {
-    formId: data.formId ?? formId.trim(),
+    formId: sanitizeGoogleFormId(String(data.formId ?? cleanId)),
     title: data.info?.title ?? 'Untitled Google Form',
     responderUri: data.responderUri ?? '',
     questionMap,
@@ -246,7 +251,11 @@ export async function fetchGoogleFormResponses(
   formId: string,
   questionMap: Record<string, string>
 ): Promise<GoogleFormResponseSummary[]> {
-  const safeFormId = encodeURIComponent(formId.trim());
+  const cleanId = sanitizeGoogleFormId(formId);
+  if (!cleanId) {
+    throw new Error('Invalid Google Form ID format.');
+  }
+  const safeFormId = encodeURIComponent(cleanId);
   const res = await fetch(
     `https://forms.googleapis.com/v1/forms/${safeFormId}/responses`,
     {
@@ -255,8 +264,7 @@ export async function fetchGoogleFormResponses(
   );
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Unable to load responses (${res.status}): ${errText}`);
+    throw new Error(`Unable to load responses (HTTP ${res.status}).`);
   }
 
   const data = await res.json();

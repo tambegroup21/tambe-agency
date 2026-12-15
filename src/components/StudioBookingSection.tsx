@@ -6,6 +6,7 @@ import {
   formatSlotAvailability,
   generateBookingReference,
   makeBookingKey,
+  sanitizeBookingKeys,
   validateBookingForm,
   type StudioBookingValidationErrors,
 } from '../utils/agencyLogic';
@@ -24,7 +25,7 @@ function loadSavedBookedKeys(defaultDate: string): string[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return initialDefaults;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : initialDefaults;
+    return sanitizeBookingKeys(parsed, initialDefaults);
   } catch {
     return initialDefaults;
   }

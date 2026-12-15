@@ -1,14 +1,103 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import type {IncomingMessage, ServerResponse} from 'http';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  resolveSafeOrigin,
+} from './src/utils/seoHelpers.ts';
+
+const BASE_SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy':
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()',
+  'X-DNS-Prefetch-Control': 'off',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+};
+
+const DEV_CSP =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' ws: wss: https://forms.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://www.youtube.com https://player.vimeo.com";
+
+const PREVIEW_CSP =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://apis.google.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://forms.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://www.youtube.com https://player.vimeo.com";
+
+function attachSeoAndSecurityMiddleware(
+  middlewares: {use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void},
+  isDev: boolean
+) {
+  middlewares.use((req, res, next) => {
+    for (const [header, value] of Object.entries(BASE_SECURITY_HEADERS)) {
+      res.setHeader(header, value);
+    }
+    res.setHeader('Content-Security-Policy', isDev ? DEV_CSP : PREVIEW_CSP);
+
+    const reqPath = (req.url ?? '/').split('?')[0];
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const origin = resolveSafeOrigin(
+        typeof req.headers.host === 'string' ? req.headers.host : undefined,
+        typeof req.headers['x-forwarded-proto'] === 'string'
+          ? req.headers['x-forwarded-proto']
+          : undefined,
+        process.env.APP_URL
+      );
+
+      if (reqPath === '/robots.txt') {
+        const body = buildRobotsTxt(origin);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+
+      if (reqPath === '/sitemap.xml') {
+        const body = buildSitemapXml(origin);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
+
+    next();
+  });
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'seo-and-security-middleware',
+        configureServer(server) {
+          attachSeoAndSecurityMiddleware(server.middlewares, true);
+        },
+        configurePreviewServer(server) {
+          attachSeoAndSecurityMiddleware(server.middlewares, false);
+        },
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
+          const envUrl = process.env.APP_URL?.trim();
+          if (envUrl && envUrl !== 'MY_APP_URL') {
+            const origin = resolveSafeOrigin(undefined, undefined, envUrl);
+            fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
+            fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin), 'utf8');
+          }
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

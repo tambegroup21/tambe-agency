@@ -8,9 +8,14 @@ import {
   formatSlotAvailability,
   generateBookingReference,
   makeBookingKey,
+  sanitizeBookingKeys,
+  sanitizeGoogleFormId,
+  sanitizeSafeExternalUrl,
+  stripControlChars,
   validateBookingForm,
   validateEnquiryForm,
 } from './agencyLogic';
+import { buildRobotsTxt, buildSitemapXml, resolveSafeOrigin } from './seoHelpers';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
 
 test('validateEnquiryForm catches missing required fields and accepts valid input', () => {
@@ -137,4 +142,51 @@ test('studio booking availability, validation, reference, and WhatsApp confirmat
     notes: 'Launching new cafe in Nashik',
   });
   assert.ok(waBooking.includes('TA-261215-1000-SN'));
+});
+
+test('security sanitizers block unsafe URLs, strip control chars, and validate booking storage', () => {
+  assert.equal(sanitizeSafeExternalUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeSafeExternalUrl('data:text/html,<script>1</script>'), '');
+  assert.equal(sanitizeSafeExternalUrl('http://example.com'), '');
+  assert.equal(sanitizeSafeExternalUrl('https://instagram.com/tambe'), 'https://instagram.com/tambe');
+
+  assert.equal(
+    sanitizeSafeExternalUrl('https://evil.example/form', ['docs.google.com', 'forms.gle']),
+    ''
+  );
+  assert.equal(
+    sanitizeSafeExternalUrl('https://docs.google.com/forms/d/abc123/viewform', [
+      'docs.google.com',
+      'forms.gle',
+    ]),
+    'https://docs.google.com/forms/d/abc123/viewform'
+  );
+
+  assert.equal(stripControlChars('Rohan\r\nBcc:evil@example.com'), 'Rohan  Bcc:evil@example.com');
+  assert.equal(sanitizeGoogleFormId('1FAIpQLSc../?evil=1'), '1FAIpQLScevil1');
+
+  const fallback = ['2026-12-15__11-30'];
+  assert.deepEqual(
+    sanitizeBookingKeys(['2026-12-15__10-00', '<script>', 42, 'bad-key'], fallback),
+    ['2026-12-15__10-00']
+  );
+  assert.deepEqual(sanitizeBookingKeys('not-an-array', fallback), fallback);
+});
+
+test('SEO helpers generate valid robots.txt and sitemap.xml and block host-header injection', () => {
+  const injectedOrigin = resolveSafeOrigin('evil.com\r\nX-Injected: 1', 'https');
+  assert.ok(!injectedOrigin.includes('evil.com'));
+
+  const validOrigin = resolveSafeOrigin('tambe.agency', 'https');
+  assert.equal(validOrigin, 'https://tambe.agency');
+
+  const robots = buildRobotsTxt(validOrigin);
+  assert.match(robots, /User-agent: \*/);
+  assert.match(robots, /Allow: \//);
+  assert.match(robots, /Sitemap: https:\/\/tambe\.agency\/sitemap\.xml/);
+
+  const sitemap = buildSitemapXml(validOrigin, '2026-12-15');
+  assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+  assert.match(sitemap, /<loc>https:\/\/tambe\.agency\/<\/loc>/);
+  assert.match(sitemap, /<lastmod>2026-12-15<\/lastmod>/);
 });

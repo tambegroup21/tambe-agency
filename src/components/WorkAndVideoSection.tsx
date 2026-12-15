@@ -5,7 +5,7 @@ import {
   type ProjectCategory,
   type ProjectItem,
 } from '../config/agencyConfig';
-import { filterProjects } from '../utils/agencyLogic';
+import { filterProjects, sanitizeSafeExternalUrl } from '../utils/agencyLogic';
 
 interface WorkAndVideoSectionProps {
   onEnquireWork: (category: string) => void;
@@ -353,12 +353,14 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
               </button>
             </div>
 
-            {AGENCY_CONFIG.videoShowcase.videoUrl ? (
+            {sanitizeSafeExternalUrl(AGENCY_CONFIG.videoShowcase.videoUrl) ? (
               <div className="aspect-video rounded-[1.5rem] overflow-hidden bg-black">
                 <iframe
-                  src={AGENCY_CONFIG.videoShowcase.videoUrl}
+                  src={sanitizeSafeExternalUrl(AGENCY_CONFIG.videoShowcase.videoUrl)}
                   title={AGENCY_CONFIG.videoShowcase.title}
                   className="w-full h-full border-0"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allow="autoplay; fullscreen; picture-in-picture"
                   allowFullScreen
                 />
