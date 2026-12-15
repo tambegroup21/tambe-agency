@@ -2,16 +2,9 @@ import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ExternalLink, FileSpreadsheet, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { sanitizeGoogleFormId, sanitizeSafeExternalUrl } from '../utils/agencyLogic';
-import {
-  createTambeEnquiryGoogleForm,
-  fetchGoogleFormDetails,
-  fetchGoogleFormResponses,
-  getFormsAccessToken,
-  initGoogleFormsAuth,
-  signInWithGoogleForms,
-  signOutGoogleForms,
-  type GoogleFormMetadata,
-  type GoogleFormResponseSummary,
+import type {
+  GoogleFormMetadata,
+  GoogleFormResponseSummary,
 } from '../utils/googleFormsAuth';
 
 export const GoogleFormsPanel: React.FC = () => {
@@ -26,23 +19,38 @@ export const GoogleFormsPanel: React.FC = () => {
   const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = initGoogleFormsAuth(
-      (authedUser) => {
-        setUser(authedUser);
-        setNeedsAuth(false);
-      },
-      () => {
-        setUser(null);
-        setNeedsAuth(true);
-      }
-    );
-    return () => unsubscribe();
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    void import('../utils/googleFormsAuth')
+      .then(({ initGoogleFormsAuth }) => {
+        if (cancelled) return;
+        unsubscribe = initGoogleFormsAuth(
+          (authedUser) => {
+            setUser(authedUser);
+            setNeedsAuth(false);
+          },
+          () => {
+            setUser(null);
+            setNeedsAuth(true);
+          }
+        );
+      })
+      .catch(() => {
+        // Keep sign-in button ready if background module prefetch fails
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, []);
 
   const handleGoogleSignIn = async () => {
     setErrorMsg('');
     setIsLoggingIn(true);
     try {
+      const { signInWithGoogleForms } = await import('../utils/googleFormsAuth');
       const result = await signInWithGoogleForms();
       if (result) {
         setUser(result.user);
@@ -57,6 +65,7 @@ export const GoogleFormsPanel: React.FC = () => {
   };
 
   const handleSignOut = async () => {
+    const { signOutGoogleForms } = await import('../utils/googleFormsAuth');
     await signOutGoogleForms();
     setUser(null);
     setNeedsAuth(true);
@@ -66,6 +75,11 @@ export const GoogleFormsPanel: React.FC = () => {
 
   const handleConfirmedCreateForm = async () => {
     setConfirmCreateOpen(false);
+    const {
+      getFormsAccessToken,
+      createTambeEnquiryGoogleForm,
+      fetchGoogleFormResponses,
+    } = await import('../utils/googleFormsAuth');
     const token = getFormsAccessToken();
     if (!token) {
       setNeedsAuth(true);
@@ -96,6 +110,11 @@ export const GoogleFormsPanel: React.FC = () => {
       return;
     }
 
+    const {
+      getFormsAccessToken,
+      fetchGoogleFormDetails,
+      fetchGoogleFormResponses,
+    } = await import('../utils/googleFormsAuth');
     const token = getFormsAccessToken();
     if (!token) {
       setNeedsAuth(true);

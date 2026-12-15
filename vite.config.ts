@@ -5,9 +5,10 @@ import type {IncomingMessage, ServerResponse} from 'http';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {
+  PRODUCTION_SITE_ORIGIN,
   buildRobotsTxt,
   buildSitemapXml,
-  resolveSafeOrigin,
+  resolveProductionOrigin,
 } from './src/utils/seoHelpers.ts';
 
 const BASE_SECURITY_HEADERS: Record<string, string> = {
@@ -26,6 +27,8 @@ const DEV_CSP =
 const PREVIEW_CSP =
   "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://apis.google.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://forms.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://www.youtube.com https://player.vimeo.com";
 
+const SITEMAP_LASTMOD = '2026-12-15';
+
 function attachSeoAndSecurityMiddleware(
   middlewares: {use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void},
   isDev: boolean
@@ -38,13 +41,7 @@ function attachSeoAndSecurityMiddleware(
 
     const reqPath = (req.url ?? '/').split('?')[0];
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const origin = resolveSafeOrigin(
-        typeof req.headers.host === 'string' ? req.headers.host : undefined,
-        typeof req.headers['x-forwarded-proto'] === 'string'
-          ? req.headers['x-forwarded-proto']
-          : undefined,
-        process.env.APP_URL
-      );
+      const origin = resolveProductionOrigin(process.env.VITE_SITE_URL);
 
       if (reqPath === '/robots.txt') {
         const body = buildRobotsTxt(origin);
@@ -56,7 +53,7 @@ function attachSeoAndSecurityMiddleware(
       }
 
       if (reqPath === '/sitemap.xml') {
-        const body = buildSitemapXml(origin);
+        const body = buildSitemapXml(origin, SITEMAP_LASTMOD);
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/xml; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -70,6 +67,10 @@ function attachSeoAndSecurityMiddleware(
 }
 
 export default defineConfig(() => {
+  const productionOrigin = resolveProductionOrigin(
+    process.env.VITE_SITE_URL ?? PRODUCTION_SITE_ORIGIN
+  );
+
   return {
     plugins: [
       react(),
@@ -90,12 +91,16 @@ export default defineConfig(() => {
           if (!fs.existsSync(distDir)) {
             return;
           }
-          const envUrl = process.env.APP_URL?.trim();
-          if (envUrl && envUrl !== 'MY_APP_URL') {
-            const origin = resolveSafeOrigin(undefined, undefined, envUrl);
-            fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
-            fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(origin), 'utf8');
-          }
+          fs.writeFileSync(
+            path.join(distDir, 'robots.txt'),
+            buildRobotsTxt(productionOrigin),
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(distDir, 'sitemap.xml'),
+            buildSitemapXml(productionOrigin, SITEMAP_LASTMOD),
+            'utf8'
+          );
         },
       },
       // Copies src/assets into dist/ so root-relative URLs like
@@ -117,6 +122,24 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+              return 'react-vendor';
+            }
+            if (id.includes('node_modules/motion/')) {
+              return 'motion-vendor';
+            }
+            if (id.includes('node_modules/lucide-react/')) {
+              return 'icons-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

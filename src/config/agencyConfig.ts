@@ -87,9 +87,10 @@ export const AGENCY_CONFIG = {
 
   contact: {
     /**
-     * IMPORTANT: Replace with your real 10-digit Indian WhatsApp number
-     * prefixed by country code 91 (without + or spaces), e.g. '919876543210'.
-     * Every enquiry & studio booking opens a pre-filled WhatsApp message to this number.
+     * [OWNER CONFIRMATION REQUIRED]
+     * Replace with your real 10-digit Indian WhatsApp number prefixed by 91
+     * (without + or spaces), e.g. '919876543210', your real phoneDisplay,
+     * and your verified office address before promoting phone/address publicly.
      */
     whatsappNumber: '919800000000',
     phoneDisplay: '+91 00000 00000 (Placeholder)',
@@ -98,6 +99,10 @@ export const AGENCY_CONFIG = {
     workingHours: 'Mon–Sat, 10 AM–6 PM IST',
   },
 
+  /**
+   * [OWNER CONFIRMATION REQUIRED]
+   * Replace generic platform links with your official Tambe Agency profile URLs.
+   */
   socials: [
     { name: 'Instagram', url: 'https://instagram.com' },
     { name: 'Facebook', url: 'https://facebook.com' },
@@ -288,7 +293,10 @@ export const AGENCY_CONFIG = {
     'Influencer Marketing',
   ] as ProjectCategory[],
 
-  /** Replace title, imageUrl, summary, and linkUrl with your real client work */
+  /**
+   * [OWNER CONFIRMATION REQUIRED]
+   * Replace sample AI concepts below with real client work, links, and set isPlaceholder: false.
+   */
   projects: [
     {
       id: 'proj-01',
@@ -490,7 +498,10 @@ export const AGENCY_CONFIG = {
     'Creators & Startups',
   ],
 
-  /** Replace each review card with real verified client feedback */
+  /**
+   * [OWNER CONFIRMATION REQUIRED]
+   * Replace each placeholder review card with real verified client feedback and set isPlaceholder: false.
+   */
   reviews: [
     {
       id: 'rev-01',
@@ -548,7 +559,10 @@ export const AGENCY_CONFIG = {
     },
   ] as ReviewItem[],
 
-  /** Replace with real partner/client logo image URLs */
+  /**
+   * [OWNER CONFIRMATION REQUIRED]
+   * Replace with real partner/client brand names and logo image URLs.
+   */
   clientLogos: [
     { id: 'logo-1', label: 'Client logo' },
     { id: 'logo-2', label: 'Client logo' },

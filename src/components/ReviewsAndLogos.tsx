@@ -85,6 +85,8 @@ export const ReviewsAndLogos: React.FC = () => {
                   <img
                     src={logo.imageUrl}
                     alt={logo.label}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="max-h-10 w-auto object-contain"
                   />

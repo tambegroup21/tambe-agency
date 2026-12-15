@@ -15,7 +15,12 @@ import {
   validateBookingForm,
   validateEnquiryForm,
 } from './agencyLogic';
-import { buildRobotsTxt, buildSitemapXml, resolveSafeOrigin } from './seoHelpers';
+import {
+  PRODUCTION_SITE_ORIGIN,
+  buildRobotsTxt,
+  buildSitemapXml,
+  resolveProductionOrigin,
+} from './seoHelpers';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
 
 test('validateEnquiryForm catches missing required fields and accepts valid input', () => {
@@ -173,20 +178,26 @@ test('security sanitizers block unsafe URLs, strip control chars, and validate b
   assert.deepEqual(sanitizeBookingKeys('not-an-array', fallback), fallback);
 });
 
-test('SEO helpers generate valid robots.txt and sitemap.xml and block host-header injection', () => {
-  const injectedOrigin = resolveSafeOrigin('evil.com\r\nX-Injected: 1', 'https');
-  assert.ok(!injectedOrigin.includes('evil.com'));
+test('SEO helpers generate valid canonical robots.txt and sitemap.xml and reject preview or localhost origins', () => {
+  assert.equal(PRODUCTION_SITE_ORIGIN, 'https://tambeagency.netlify.app');
+  assert.equal(
+    resolveProductionOrigin('https://ais-pre-p6nforghy5mav2j5slwmdn-238774365443.asia-southeast1.run.app/'),
+    'https://tambeagency.netlify.app'
+  );
+  assert.equal(resolveProductionOrigin('http://localhost:3000'), 'https://tambeagency.netlify.app');
+  assert.equal(resolveProductionOrigin('MY_APP_URL'), 'https://tambeagency.netlify.app');
+  assert.equal(resolveProductionOrigin('https://tambeagency.netlify.app/'), 'https://tambeagency.netlify.app');
 
-  const validOrigin = resolveSafeOrigin('tambe.agency', 'https');
-  assert.equal(validOrigin, 'https://tambe.agency');
+  const robots = buildRobotsTxt(PRODUCTION_SITE_ORIGIN);
+  assert.equal(
+    robots,
+    'User-agent: *\nAllow: /\n\nSitemap: https://tambeagency.netlify.app/sitemap.xml\n'
+  );
 
-  const robots = buildRobotsTxt(validOrigin);
-  assert.match(robots, /User-agent: \*/);
-  assert.match(robots, /Allow: \//);
-  assert.match(robots, /Sitemap: https:\/\/tambe\.agency\/sitemap\.xml/);
-
-  const sitemap = buildSitemapXml(validOrigin, '2026-12-15');
+  const sitemap = buildSitemapXml(PRODUCTION_SITE_ORIGIN, '2026-12-15');
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-  assert.match(sitemap, /<loc>https:\/\/tambe\.agency\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/<\/loc>/);
   assert.match(sitemap, /<lastmod>2026-12-15<\/lastmod>/);
+  assert.ok(!sitemap.includes('run.app'));
+  assert.ok(!robots.includes('run.app'));
 });

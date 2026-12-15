@@ -107,7 +107,11 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
                     {showImage && (
                       <img
                         src={project.imageUrl}
-                        alt={project.title}
+                        alt={`${project.title} — ${project.category} showcase by Tambe Agency`}
+                        width={1200}
+                        height={896}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed(project.id)}
                         className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
@@ -183,6 +187,10 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
                 <img
                   src={AGENCY_CONFIG.videoShowcase.posterImage}
                   alt="Tambe Agency reel editing and studio production showcase"
+                  width={1376}
+                  height={768}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setVideoPosterError(true)}
                   className="w-full h-full object-cover"
@@ -255,7 +263,10 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
               {selectedProject.imageUrl && !failedImages[selectedProject.id] && (
                 <img
                   src={selectedProject.imageUrl}
-                  alt={selectedProject.title}
+                  alt={`${selectedProject.title} — ${selectedProject.category} preview`}
+                  width={1200}
+                  height={896}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => markImageFailed(selectedProject.id)}
                   className="w-full h-full object-cover"

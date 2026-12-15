@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /api/
 
-Sitemap: https://ais-pre-p6nforghy5mav2j5slwmdn-238774365443.asia-southeast1.run.app/sitemap.xml
+Sitemap: https://tambeagency.netlify.app/sitemap.xml

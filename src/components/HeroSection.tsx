@@ -165,7 +165,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   {!reelImgError ? (
                     <img
                       src={AGENCY_CONFIG.hero.reelStudioImage}
-                      alt="Reel editing and vertical production studio"
+                      alt="Tambe Agency reel editing and vertical video production studio"
+                      width={896}
+                      height={1200}
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
                       referrerPolicy="no-referrer"
                       onError={() => setReelImgError(true)}
                       className="w-full h-full object-cover"
@@ -197,7 +202,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   {!adsImgError ? (
                     <img
                       src={AGENCY_CONFIG.hero.adsDashboardImage}
-                      alt="Meta and Google Ads conversion analytics dashboard"
+                      alt="Tambe Agency Meta and Google Ads conversion analytics dashboard"
+                      width={1200}
+                      height={896}
+                      loading="eager"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setAdsImgError(true)}
                       className="w-full h-full object-cover"
@@ -227,7 +236,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   {!influencerImgError ? (
                     <img
                       src={AGENCY_CONFIG.hero.influencerImage}
-                      alt="Influencer marketing creator campaign direction"
+                      alt="Tambe Agency influencer marketing creator campaign direction"
+                      width={1200}
+                      height={896}
+                      loading="eager"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => setInfluencerImgError(true)}
                       className="w-full h-full object-cover"
