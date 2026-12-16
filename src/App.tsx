@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { MarqueeStrip } from './components/MarqueeStrip';
@@ -11,8 +11,52 @@ import { ReviewsAndLogos } from './components/ReviewsAndLogos';
 import { FaqSection } from './components/FaqSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
+import { ServiceLandingPage } from './components/ServiceLandingPage';
+import {
+  SERVICE_PAGE_BY_PATH,
+  type AgencyRoutePath,
+} from './config/servicePages';
+import {
+  getRouteSeoMetadata,
+  normalizeRoutePath,
+} from './utils/seoHelpers';
 
-export default function App() {
+interface AppProps {
+  initialPath?: AgencyRoutePath;
+}
+
+function syncDocumentHead(path: AgencyRoutePath) {
+  if (typeof document === 'undefined') return;
+  const seo = getRouteSeoMetadata(path);
+  document.title = seo.title;
+
+  const setAttr = (selector: string, attr: 'content' | 'href', val: string) => {
+    const el = document.querySelector(selector);
+    if (el) el.setAttribute(attr, val);
+  };
+
+  setAttr('link[rel="canonical"]', 'href', seo.canonicalUrl);
+  setAttr('meta[name="description"]', 'content', seo.description);
+  setAttr('meta[property="og:title"]', 'content', seo.title);
+  setAttr('meta[property="og:description"]', 'content', seo.description);
+  setAttr('meta[property="og:url"]', 'content', seo.canonicalUrl);
+  setAttr('meta[name="twitter:title"]', 'content', seo.title);
+  setAttr('meta[name="twitter:description"]', 'content', seo.description);
+
+  const ldScript = document.querySelector('script[type="application/ld+json"]');
+  if (ldScript) {
+    ldScript.textContent = JSON.stringify(seo.jsonLd, null, 2);
+  }
+}
+
+export default function App({ initialPath }: AppProps) {
+  const [currentPath, setCurrentPath] = useState<AgencyRoutePath>(() => {
+    if (initialPath) return initialPath;
+    if (typeof window !== 'undefined') {
+      return normalizeRoutePath(window.location.pathname);
+    }
+    return '/';
+  });
   const [isDark, setIsDark] = useState(false);
   const [preselectedService, setPreselectedService] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState('');
@@ -26,16 +70,65 @@ export default function App() {
     }
   }, [isDark]);
 
-  const scrollToSection = (selector: string) => {
+  useEffect(() => {
+    syncDocumentHead(currentPath);
+  }, [currentPath]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(normalizeRoutePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const scrollToSection = useCallback((selector: string) => {
     const target = document.querySelector(selector);
     if (target) {
       target.scrollIntoView({ behavior: 'smooth' });
     }
-  };
+  }, []);
+
+  const navigateTo = useCallback(
+    (
+      path: AgencyRoutePath,
+      options?: { hash?: string; preselectService?: string }
+    ) => {
+      if (options?.preselectService) {
+        setPreselectedService(options.preselectService);
+      }
+      const nextUrl = options?.hash ? `${path}${options.hash}` : path;
+
+      if (typeof window !== 'undefined') {
+        if (window.location.pathname !== path || window.location.hash !== (options?.hash ?? '')) {
+          window.history.pushState({}, '', nextUrl);
+        }
+      }
+
+      if (path !== currentPath) {
+        setCurrentPath(path);
+        if (typeof window !== 'undefined') {
+          if (options?.hash) {
+            const hashTarget = options.hash;
+            window.requestAnimationFrame(() => {
+              window.setTimeout(() => scrollToSection(hashTarget), 40);
+            });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }
+      } else if (options?.hash) {
+        scrollToSection(options.hash);
+      } else if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [currentPath, scrollToSection]
+  );
 
   const handleEnquireService = (serviceTitle: string) => {
     setPreselectedService(serviceTitle);
-    scrollToSection('#contact');
+    navigateTo('/', { hash: '#contact', preselectService: serviceTitle });
   };
 
   const handleEnquireWork = (category: string) => {
@@ -47,7 +140,8 @@ export default function App() {
       SMM: 'SMM (Social Media Management)',
       'Influencer Marketing': 'Influencer Marketing Agency',
     };
-    setPreselectedService(categoryToService[category] ?? 'Multiple / Other');
+    const mapped = categoryToService[category] ?? 'Multiple / Other';
+    setPreselectedService(mapped);
     scrollToSection('#contact');
   };
 
@@ -58,53 +152,76 @@ export default function App() {
     }
   };
 
+  const activeServicePage = SERVICE_PAGE_BY_PATH[currentPath];
+
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[#2B4DFF] selection:text-white">
       <Navbar
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
-        onStartProject={() => scrollToSection('#contact')}
+        onStartProject={() =>
+          navigateTo('/', {
+            hash: '#contact',
+            preselectService: activeServicePage?.enquiryServiceValue,
+          })
+        }
+        currentPath={currentPath}
+        onNavigateHomeSection={(hash) => navigateTo('/', { hash })}
       />
 
       <main>
-        <HeroSection
-          isDark={isDark}
-          onToggleTheme={() => setIsDark((prev) => !prev)}
-          onStartProject={() => scrollToSection('#contact')}
-          onExploreWork={() => scrollToSection('#work')}
-          onOpenStudioBooking={() => scrollToSection('#studio')}
-        />
+        {activeServicePage ? (
+          <ServiceLandingPage page={activeServicePage} onNavigate={navigateTo} />
+        ) : (
+          <>
+            <HeroSection
+              isDark={isDark}
+              onToggleTheme={() => setIsDark((prev) => !prev)}
+              onStartProject={() => scrollToSection('#contact')}
+              onExploreWork={() => scrollToSection('#work')}
+              onOpenStudioBooking={() => scrollToSection('#studio')}
+            />
 
-        <MarqueeStrip />
+            <MarqueeStrip />
 
-        <AboutAndStats />
+            <AboutAndStats />
 
-        <ServicesSection onEnquireService={handleEnquireService} />
+            <ServicesSection
+              onEnquireService={handleEnquireService}
+              onNavigateService={(servicePath) => navigateTo(servicePath)}
+            />
 
-        <WorkAndVideoSection onEnquireWork={handleEnquireWork} />
+            <WorkAndVideoSection onEnquireWork={handleEnquireWork} />
 
-        <StudioBookingSection />
+            <StudioBookingSection />
 
-        <ProcessAndIndustries
-          selectedIndustry={selectedIndustry}
-          onSelectIndustry={handleSelectIndustry}
-        />
+            <ProcessAndIndustries
+              selectedIndustry={selectedIndustry}
+              onSelectIndustry={handleSelectIndustry}
+            />
 
-        <ReviewsAndLogos />
+            <ReviewsAndLogos />
 
-        <FaqSection />
+            <FaqSection />
 
-        <ContactSection
-          preselectedService={preselectedService}
-          selectedIndustry={selectedIndustry}
-          onClearIndustry={() => setSelectedIndustry('')}
-        />
+            <ContactSection
+              preselectedService={preselectedService}
+              selectedIndustry={selectedIndustry}
+              onClearIndustry={() => setSelectedIndustry('')}
+            />
+          </>
+        )}
       </main>
 
       <Footer
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
-        onStartProject={() => scrollToSection('#contact')}
+        onStartProject={() =>
+          navigateTo('/', {
+            hash: '#contact',
+            preselectService: activeServicePage?.enquiryServiceValue,
+          })
+        }
       />
     </div>
   );

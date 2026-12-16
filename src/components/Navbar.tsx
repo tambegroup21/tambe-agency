@@ -2,10 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
 
+import type { AgencyRoutePath } from '../config/servicePages';
+
 interface NavbarProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onStartProject: () => void;
+  currentPath?: AgencyRoutePath;
+  onNavigateHomeSection?: (hash: string) => void;
 }
 
 const NAV_LINKS = [
@@ -20,6 +24,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isDark,
   onToggleTheme,
   onStartProject,
+  currentPath = '/',
+  onNavigateHomeSection,
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -33,8 +39,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleNavClick = (href: string) => {
+  const handleNavClick = (href: string, e?: React.MouseEvent<HTMLAnchorElement>) => {
     setMobileOpen(false);
+    if (currentPath !== '/' && onNavigateHomeSection) {
+      e?.preventDefault();
+      onNavigateHomeSection(href);
+      return;
+    }
+    if (e) {
+      e.preventDefault();
+    }
     const target = document.querySelector(href);
     if (target) {
       target.scrollIntoView({ behavior: 'smooth' });
@@ -51,7 +65,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
-            href="#top"
+            href={currentPath === '/' ? '#top' : '/'}
+            onClick={(e) => {
+              if (currentPath !== '/' && onNavigateHomeSection) {
+                e.preventDefault();
+                onNavigateHomeSection('');
+              }
+            }}
             className="font-display text-lg font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2B4DFF] rounded-sm"
           >
             {AGENCY_CONFIG.brand.wordmark}
@@ -65,7 +85,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
+                href={currentPath === '/' ? link.href : `/${link.href}`}
+                onClick={(e) => handleNavClick(link.href, e)}
                 className="hover:text-[var(--text-primary)] transition-colors duration-150 whitespace-nowrap shrink-0 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2B4DFF] rounded-sm"
               >
                 {link.label}
@@ -103,11 +124,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
-                href={link.href}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(link.href);
-                }}
+                href={currentPath === '/' ? link.href : `/${link.href}`}
+                onClick={(e) => handleNavClick(link.href, e)}
                 className="px-4 py-3 rounded-2xl text-base font-medium text-[var(--text-primary)] hover:bg-[#2B4DFF]/8 dark:hover:bg-white/10 transition-colors"
               >
                 {link.label}

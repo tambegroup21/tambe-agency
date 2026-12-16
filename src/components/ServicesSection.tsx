@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
+import { SERVICE_PATH_BY_TITLE, type ServiceRoutePath } from '../config/servicePages';
 
 interface ServicesSectionProps {
   onEnquireService: (serviceTitle: string) => void;
+  onNavigateService?: (path: ServiceRoutePath) => void;
 }
 
-export const ServicesSection: React.FC<ServicesSectionProps> = ({ onEnquireService }) => {
+export const ServicesSection: React.FC<ServicesSectionProps> = ({
+  onEnquireService,
+  onNavigateService,
+}) => {
   const [expandedId, setExpandedId] = useState<string>(AGENCY_CONFIG.services[0].id);
 
   return (
@@ -66,7 +71,22 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onEnquireServi
                   </div>
 
                   <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-2">
-                    {service.title}
+                    {SERVICE_PATH_BY_TITLE[service.title] ? (
+                      <a
+                        href={SERVICE_PATH_BY_TITLE[service.title]}
+                        onClick={(e) => {
+                          if (onNavigateService) {
+                            e.preventDefault();
+                            onNavigateService(SERVICE_PATH_BY_TITLE[service.title]);
+                          }
+                        }}
+                        className="hover:text-[#2B4DFF] dark:hover:text-[#6B85FF] transition-colors focus-visible:outline-2 focus-visible:outline-[#2B4DFF] rounded-sm"
+                      >
+                        {service.title}
+                      </a>
+                    ) : (
+                      service.title
+                    )}
                   </h3>
                   <p className="text-sm leading-relaxed text-[var(--text-secondary)] mb-5">
                     {service.tagline}

@@ -115,7 +115,7 @@ export const AGENCY_CONFIG = {
     headlineLine1: 'Big ideas.',
     headlineLine2: 'Built to grow.',
     subtext:
-      'Tambe Agency pairs scroll-stopping thumbnails, high-retention reel editing, Meta & Google Ads, custom websites, SMM, and influencer campaigns to scale ambitious brands.',
+      'Tambe Agency pairs scroll-stopping thumbnails, high-retention reel editing, Meta & Google Ads, custom websites, SMM, and influencer campaigns to scale ambitious brands across Maharashtra and India.',
     primaryCta: "Let's build something great",
     secondaryCta: 'Explore our work',
     reelStudioImage: '/src/assets/images/hero_reel_studio_1797260674897.jpg',

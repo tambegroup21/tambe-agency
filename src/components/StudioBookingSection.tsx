@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, CheckCircle2, Clock, MessageCircle } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../utils/agencyLogic';
 
 const STORAGE_KEY = 'tambe_studio_booked_slots_v1';
+const SSR_FALLBACK_DATE = '2026-12-16';
 
 function getTodayIso(): string {
   return new Date().toISOString().split('T')[0];
@@ -32,13 +33,22 @@ function loadSavedBookedKeys(defaultDate: string): string[] {
 }
 
 export const StudioBookingSection: React.FC = () => {
-  const defaultDate = useMemo(() => getTodayIso(), []);
+  const [defaultDate, setDefaultDate] = useState<string>(SSR_FALLBACK_DATE);
   const [bookedKeys, setBookedKeys] = useState<string[]>(() =>
-    loadSavedBookedKeys(defaultDate)
+    AGENCY_CONFIG.studioBooking.initialBookedSlotIds.map((slotId) =>
+      makeBookingKey(SSR_FALLBACK_DATE, slotId)
+    )
   );
 
   const [serviceId, setServiceId] = useState(AGENCY_CONFIG.studioBooking.services[0].id);
-  const [date, setDate] = useState(defaultDate);
+  const [date, setDate] = useState(SSR_FALLBACK_DATE);
+
+  useEffect(() => {
+    const today = getTodayIso();
+    setDefaultDate(today);
+    setDate(today);
+    setBookedKeys(loadSavedBookedKeys(today));
+  }, []);
   const [slotId, setSlotId] = useState('');
   const [clientName, setClientName] = useState('');
   const [phone, setPhone] = useState('');

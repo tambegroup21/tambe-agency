@@ -19,9 +19,14 @@ import {
   PRODUCTION_SITE_ORIGIN,
   buildRobotsTxt,
   buildSitemapXml,
+  getCanonicalSitemapEntries,
+  getRouteSeoMetadata,
+  injectRouteSeoIntoHtml,
+  normalizeRoutePath,
   resolveProductionOrigin,
 } from './seoHelpers';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
+import { SERVICE_PAGES } from '../config/servicePages';
 
 test('validateEnquiryForm catches missing required fields and accepts valid input', () => {
   const invalid = validateEnquiryForm({
@@ -194,10 +199,41 @@ test('SEO helpers generate valid canonical robots.txt and sitemap.xml and reject
     'User-agent: *\nAllow: /\n\nSitemap: https://tambeagency.netlify.app/sitemap.xml\n'
   );
 
-  const sitemap = buildSitemapXml(PRODUCTION_SITE_ORIGIN, '2026-12-15');
+  const sitemap = buildSitemapXml(PRODUCTION_SITE_ORIGIN, getCanonicalSitemapEntries());
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
   assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/<\/loc>/);
-  assert.match(sitemap, /<lastmod>2026-12-15<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/thumbnail-designing\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/reel-editing\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/social-media-marketing\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/meta-google-ads\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/website-development\/<\/loc>/);
+  assert.match(sitemap, /<lastmod>2026-12-16<\/lastmod>/);
   assert.ok(!sitemap.includes('run.app'));
   assert.ok(!robots.includes('run.app'));
+});
+
+test('service page routing, canonical metadata, JSON-LD, and HTML injection work accurately', () => {
+  assert.equal(normalizeRoutePath('/thumbnail-designing'), '/thumbnail-designing/');
+  assert.equal(normalizeRoutePath('/reel-editing/'), '/reel-editing/');
+  assert.equal(normalizeRoutePath('/unknown-route'), '/');
+  assert.equal(SERVICE_PAGES.length, 5);
+
+  const seenTitles = new Set<string>();
+  for (const page of SERVICE_PAGES) {
+    const seo = getRouteSeoMetadata(page.path);
+    assert.equal(seo.canonicalUrl, `https://tambeagency.netlify.app${page.path}`);
+    assert.ok(!seenTitles.has(seo.title));
+    seenTitles.add(seo.title);
+
+    const graph = seo.jsonLd['@graph'] as Array<Record<string, unknown>>;
+    const types = graph.map((n) => n['@type']);
+    assert.deepEqual(types, ['WebSite', 'Organization', 'WebPage', 'BreadcrumbList', 'Service']);
+    assert.equal((graph[0] as { alternateName?: string }).alternateName, 'TA');
+  }
+
+  const baseHtml =
+    '<html><head><title>Old</title><link rel="canonical" href="https://tambeagency.netlify.app/" /><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /><meta property="og:url" content="https://tambeagency.netlify.app/" /><meta property="og:image" content="x" /><meta name="twitter:title" content="Old" /><meta name="twitter:description" content="Old" /><meta name="twitter:image" content="x" /><script type="application/ld+json">{}</script></head><body><div id="root"></div></body></html>';
+  const injected = injectRouteSeoIntoHtml(baseHtml, '/reel-editing/', '<h1>Short-Form Reel Editing</h1>');
+  assert.match(injected, /<link rel="canonical" href="https:\/\/tambeagency\.netlify\.app\/reel-editing\/" \/>/);
+  assert.match(injected, /<div id="root"><h1>Short-Form Reel Editing<\/h1><\/div>/);
 });

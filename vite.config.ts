@@ -1,13 +1,19 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { buildSync } from 'esbuild';
 import fs from 'fs';
-import type {IncomingMessage, ServerResponse} from 'http';
+import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { pathToFileURL } from 'url';
+import { defineConfig } from 'vite';
+import { SERVICE_PAGES, type AgencyRoutePath } from './src/config/servicePages.ts';
 import {
   PRODUCTION_SITE_ORIGIN,
   buildRobotsTxt,
   buildSitemapXml,
+  getCanonicalSitemapEntries,
+  injectRouteSeoIntoHtml,
+  normalizeRoutePath,
   resolveProductionOrigin,
 } from './src/utils/seoHelpers.ts';
 
@@ -27,10 +33,12 @@ const DEV_CSP =
 const PREVIEW_CSP =
   "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://apis.google.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://forms.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://*.firebaseio.com https://*.googleapis.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://www.youtube.com https://player.vimeo.com";
 
-const SITEMAP_LASTMOD = '2026-12-15';
-
 function attachSeoAndSecurityMiddleware(
-  middlewares: {use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void},
+  middlewares: {
+    use: (
+      fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void
+    ) => void;
+  },
   isDev: boolean
 ) {
   middlewares.use((req, res, next) => {
@@ -53,7 +61,7 @@ function attachSeoAndSecurityMiddleware(
       }
 
       if (reqPath === '/sitemap.xml') {
-        const body = buildSitemapXml(origin, SITEMAP_LASTMOD);
+        const body = buildSitemapXml(origin, getCanonicalSitemapEntries());
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/xml; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -64,6 +72,61 @@ function attachSeoAndSecurityMiddleware(
 
     next();
   });
+}
+
+async function prerenderAllRoutes(distDir: string, productionOrigin: string): Promise<void> {
+  const indexHtmlPath = path.join(distDir, 'index.html');
+  if (!fs.existsSync(indexHtmlPath)) {
+    return;
+  }
+
+  const baseTemplate = fs.readFileSync(indexHtmlPath, 'utf8');
+  const ssrEntryPath = path.resolve(__dirname, 'src/entry-server.tsx');
+  const tmpSsrBundle = path.resolve(__dirname, `.vite-ssr-${Date.now()}.mjs`);
+
+  try {
+    buildSync({
+      entryPoints: [ssrEntryPath],
+      outfile: tmpSsrBundle,
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      jsx: 'automatic',
+      logLevel: 'silent',
+    });
+
+    const ssrModule = (await import(pathToFileURL(tmpSsrBundle).href)) as {
+      renderAppToString: (routePath: AgencyRoutePath) => string;
+    };
+
+    const routes: AgencyRoutePath[] = [
+      '/',
+      ...SERVICE_PAGES.map((page) => page.path),
+    ];
+
+    for (const routePath of routes) {
+      const appHtml = ssrModule.renderAppToString(routePath);
+      const renderedHtml = injectRouteSeoIntoHtml(
+        baseTemplate,
+        routePath,
+        appHtml,
+        productionOrigin
+      );
+
+      if (routePath === '/') {
+        fs.writeFileSync(indexHtmlPath, renderedHtml, 'utf8');
+      } else {
+        const slugDir = path.join(distDir, routePath.replace(/^\/|\/$/g, ''));
+        fs.mkdirSync(slugDir, { recursive: true });
+        fs.writeFileSync(path.join(slugDir, 'index.html'), renderedHtml, 'utf8');
+      }
+    }
+  } finally {
+    if (fs.existsSync(tmpSsrBundle)) {
+      fs.rmSync(tmpSsrBundle, { force: true });
+    }
+  }
 }
 
 export default defineConfig(() => {
@@ -83,7 +146,12 @@ export default defineConfig(() => {
         configurePreviewServer(server) {
           attachSeoAndSecurityMiddleware(server.middlewares, false);
         },
-        closeBundle(error?: Error): void {
+        transformIndexHtml(html, ctx) {
+          const reqPath = ctx.originalUrl ?? ctx.path ?? '/';
+          const normalized = normalizeRoutePath(reqPath);
+          return injectRouteSeoIntoHtml(html, normalized, undefined, productionOrigin);
+        },
+        async closeBundle(error?: Error): Promise<void> {
           if (error) {
             return;
           }
@@ -91,6 +159,7 @@ export default defineConfig(() => {
           if (!fs.existsSync(distDir)) {
             return;
           }
+
           fs.writeFileSync(
             path.join(distDir, 'robots.txt'),
             buildRobotsTxt(productionOrigin),
@@ -98,9 +167,11 @@ export default defineConfig(() => {
           );
           fs.writeFileSync(
             path.join(distDir, 'sitemap.xml'),
-            buildSitemapXml(productionOrigin, SITEMAP_LASTMOD),
+            buildSitemapXml(productionOrigin, getCanonicalSitemapEntries()),
             'utf8'
           );
+
+          await prerenderAllRoutes(distDir, productionOrigin);
         },
       },
       // Copies src/assets into dist/ so root-relative URLs like
@@ -117,7 +188,7 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
         },
       },
