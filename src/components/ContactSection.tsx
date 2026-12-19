@@ -4,6 +4,7 @@ import { AGENCY_CONFIG } from '../config/agencyConfig';
 import {
   buildMailtoEnquiryUrl,
   buildWhatsAppEnquiryUrl,
+  hasConfiguredWhatsApp,
   validateEnquiryForm,
   type EnquiryValidationErrors,
 } from '../utils/agencyLogic';
@@ -192,21 +193,27 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <a
-                    href={submittedLinks.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-blue inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Send Directly on WhatsApp</span>
-                  </a>
+                  {hasConfiguredWhatsApp(AGENCY_CONFIG.contact.whatsappNumber) && (
+                    <a
+                      href={submittedLinks.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-blue inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Directly on WhatsApp</span>
+                    </a>
+                  )}
 
                   <a
                     href={submittedLinks.mailtoUrl}
-                    className="inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold border border-black/15 dark:border-white/15 text-[var(--text-primary)] hover:border-[#2B4DFF]"
+                    className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold ${
+                      hasConfiguredWhatsApp(AGENCY_CONFIG.contact.whatsappNumber)
+                        ? 'border border-black/15 dark:border-white/15 text-[var(--text-primary)] hover:border-[#2B4DFF]'
+                        : 'btn-blue'
+                    }`}
                   >
-                    <Mail className="w-4 h-4 text-[#2B4DFF]" />
+                    <Mail className="w-4 h-4" />
                     <span>Send via Email</span>
                   </a>
                 </div>

@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 import { SERVICE_PAGES, type AgencyRoutePath } from './src/config/servicePages.ts';
 import {
   PRODUCTION_SITE_ORIGIN,
+  buildNotFoundHtml,
   buildRobotsTxt,
   buildSitemapXml,
   getCanonicalSitemapEntries,
@@ -170,13 +171,17 @@ export default defineConfig(() => {
             buildSitemapXml(productionOrigin, getCanonicalSitemapEntries()),
             'utf8'
           );
+          fs.writeFileSync(
+            path.join(distDir, '404.html'),
+            buildNotFoundHtml(productionOrigin),
+            'utf8'
+          );
 
           await prerenderAllRoutes(distDir, productionOrigin);
         },
       },
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies only referenced src/assets images into dist/ so root-relative
+      // URLs resolve in production without deploying unused duplicate images.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -187,8 +192,23 @@ export default defineConfig(() => {
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
+          const agencyConfigPath = path.resolve(__dirname, 'src/config/agencyConfig.ts');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+            const configSource = fs.existsSync(agencyConfigPath)
+              ? fs.readFileSync(agencyConfigPath, 'utf8')
+              : '';
+            fs.cpSync(srcAssets, distAssets, {
+              recursive: true,
+              force: true,
+              filter: (srcPath: string) => {
+                if (!srcPath.includes(`${path.sep}images${path.sep}`)) {
+                  return true;
+                }
+                const stat = fs.statSync(srcPath);
+                if (stat.isDirectory()) return true;
+                return configSource.includes(path.basename(srcPath));
+              },
+            });
           }
         },
       },

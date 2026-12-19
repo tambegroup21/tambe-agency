@@ -222,6 +222,7 @@ export default function App({ initialPath }: AppProps) {
             preselectService: activeServicePage?.enquiryServiceValue,
           })
         }
+        onNavigate={(path) => navigateTo(path)}
       />
     </div>
   );

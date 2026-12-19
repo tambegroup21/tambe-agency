@@ -1,3 +1,4 @@
+import { AGENCY_CONFIG } from '../config/agencyConfig';
 import {
   HOMEPAGE_SEO,
   SERVICE_PAGES,
@@ -262,6 +263,18 @@ function buildServicePageMetadata(
             name: 'Maharashtra, India',
           },
         },
+        {
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: page.faqs.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: faq.answer,
+            },
+          })),
+        },
       ],
     },
   };
@@ -388,10 +401,23 @@ export function getRouteSeoMetadata(
                 itemOffered: {
                   '@type': 'Service',
                   name: 'Influencer Marketing Agency',
+                  url: `${cleanOrigin}/influencer-marketing/`,
                 },
               },
             ],
           },
+        },
+        {
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: AGENCY_CONFIG.faqs.map((faq) => ({
+            '@type': 'Question',
+            name: faq.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: faq.answer,
+            },
+          })),
         },
       ],
     },
@@ -463,4 +489,53 @@ export function injectRouteSeoIntoHtml(
   }
 
   return html;
+}
+
+export function buildNotFoundHtml(
+  origin: string = PRODUCTION_SITE_ORIGIN
+): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const serviceLinks = SERVICE_PAGES.map(
+    (page) =>
+      `<li><a href="${escapeHtmlAttr(page.path)}" style="color:#2b4dff;text-decoration:none;font-weight:600">${escapeHtmlAttr(page.serviceTitle)}</a></li>`
+  ).join('\n          ');
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <title>Page Not Found | Tambe Agency</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <style>
+      body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#f5f8ff;color:#0a1128}
+      main{max-width:560px;width:100%;background:#fff;border:1px solid rgba(43,77,255,.12);border-radius:32px;padding:40px;box-shadow:0 20px 50px -12px rgba(15,35,95,.1)}
+      h1{margin:8px 0 12px;font-size:2rem;line-height:1.1;letter-spacing:-.03em}
+      p{color:#52607a;line-height:1.6;margin:0 0 24px}
+      .btn{display:inline-block;background:linear-gradient(135deg,#4f6dff,#1b3ef5);color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:600;margin-bottom:24px}
+      ul{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+      .kicker{color:#2b4dff;font-weight:700;font-size:.875rem;margin:0}
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="kicker">404 · Tambe Agency</p>
+      <h1>We couldn’t find that page.</h1>
+      <p>The link may have moved or been typed incorrectly. Head back to the Tambe Agency homepage or explore one of our core services below.</p>
+      <a class="btn" href="${escapeHtmlAttr(cleanOrigin)}/">Back to Homepage</a>
+      <nav aria-label="Services">
+        <p style="margin:0;font-size:.85rem;font-weight:600;color:#0a1128">Core Services</p>
+        <ul>
+          ${serviceLinks}
+        </ul>
+      </nav>
+    </main>
+  </body>
+</html>
+`;
 }

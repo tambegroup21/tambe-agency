@@ -84,6 +84,27 @@ export function sanitizeSafeExternalUrl(
   }
 }
 
+export function hasConfiguredWhatsApp(whatsappNumber: string | undefined): boolean {
+  const digits = sanitizePhoneDigits(whatsappNumber ?? '');
+  if (digits.length < 10) return false;
+  if (digits === '919800000000' || /^910+$/.test(digits) || /^0+$/.test(digits)) {
+    return false;
+  }
+  return true;
+}
+
+export function sanitizeSocialProfileUrl(rawUrl: string | undefined): string {
+  const safe = sanitizeSafeExternalUrl(rawUrl);
+  if (!safe) return '';
+  try {
+    const parsed = new URL(safe);
+    const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    return cleanPath.length > 0 ? safe : '';
+  } catch {
+    return '';
+  }
+}
+
 export function sanitizeGoogleFormId(rawId: string): string {
   return rawId.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
 }

@@ -138,7 +138,7 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span className="font-medium">
-                          {project.isPlaceholder ? 'AI Concept · Swap in config' : 'Case Study'}
+                          {project.isPlaceholder ? 'Studio Concept' : 'Case Study'}
                         </span>
                       </div>
 
@@ -205,7 +205,7 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
                   <span>
                     {AGENCY_CONFIG.videoShowcase.videoUrl
                       ? 'Stream Ready'
-                      : 'Video placeholder · paste URL in config'}
+                      : 'Request private reel deck'}
                   </span>
                 </div>
 
@@ -287,7 +287,7 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
                   }`}
                 >
                   {selectedProject.category} ·{' '}
-                  {selectedProject.isPlaceholder ? 'AI Concept · Swap in config' : 'Featured'}
+                  {selectedProject.isPlaceholder ? 'Studio Concept' : 'Featured'}
                 </span>
                 <p
                   className={`font-display text-2xl font-bold ${
@@ -380,14 +380,17 @@ export const WorkAndVideoSection: React.FC<WorkAndVideoSectionProps> = ({
               <div className="aspect-video rounded-[1.5rem] bg-[var(--bg-subtle)] border border-black/10 dark:border-white/10 flex flex-col items-center justify-center text-center p-8">
                 <Play className="w-10 h-10 text-[#2B4DFF] mb-3" />
                 <p className="font-display text-lg font-bold text-[var(--text-primary)] mb-2">
-                  Video URL Slot Ready
+                  Showreel Available on Request
                 </p>
-                <p className="max-w-md text-sm text-[var(--text-secondary)]">
-                  Paste your YouTube embed, Vimeo, or direct video link into{' '}
-                  <code className="font-mono-tabular text-[#2B4DFF]">
-                    AGENCY_CONFIG.videoShowcase.videoUrl
-                  </code>{' '}
-                  in <code className="font-mono-tabular">src/config/agencyConfig.ts</code>.
+                <p className="max-w-md text-sm text-[var(--text-secondary)] mb-5">
+                  Email{' '}
+                  <a
+                    href={`mailto:${AGENCY_CONFIG.contact.email}?subject=${encodeURIComponent('Request: Tambe Agency Reel Editing Showreel')}`}
+                    className="font-semibold text-[#2B4DFF] hover:underline"
+                  >
+                    {AGENCY_CONFIG.contact.email}
+                  </a>{' '}
+                  to receive our latest short-form reel and ad creative sample deck.
                 </p>
               </div>
             )}

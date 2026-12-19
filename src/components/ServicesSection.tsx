@@ -92,19 +92,20 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     {service.tagline}
                   </p>
 
-                  {isExpanded && (
-                    <ul className="space-y-2.5 mb-6 pt-4 border-t border-black/8 dark:border-white/10">
-                      {service.bullets.map((bullet) => (
-                        <li
-                          key={bullet}
-                          className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]"
-                        >
-                          <Check className="w-4 h-4 text-[#2B4DFF] dark:text-[#6B85FF] shrink-0 mt-0.5" />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul
+                    hidden={!isExpanded}
+                    className="space-y-2.5 mb-6 pt-4 border-t border-black/8 dark:border-white/10"
+                  >
+                    {service.bullets.map((bullet) => (
+                      <li
+                        key={bullet}
+                        className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]"
+                      >
+                        <Check className="w-4 h-4 text-[#2B4DFF] dark:text-[#6B85FF] shrink-0 mt-0.5" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
                 <div className="pt-4 border-t border-black/8 dark:border-white/10 flex items-center justify-between gap-4">

@@ -15,7 +15,7 @@ import {
   type AgencyRoutePath,
   type ServicePageContent,
 } from '../config/servicePages';
-import { filterProjects, sanitizePhoneDigits } from '../utils/agencyLogic';
+import { filterProjects, hasConfiguredWhatsApp, sanitizePhoneDigits } from '../utils/agencyLogic';
 
 interface ServiceLandingPageProps {
   page: ServicePageContent;
@@ -31,6 +31,9 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
 
   const relatedProjects = filterProjects(AGENCY_CONFIG.projects, page.portfolioCategory);
   const otherServices = SERVICE_PAGES.filter((item) => item.path !== page.path);
+  const proseServiceName = page.serviceTitle.replace(/\s+Agency$/i, '');
+  const ctaArticle = /^[aeiou]/i.test(proseServiceName) ? 'an' : 'a';
+  const whatsappConfigured = hasConfiguredWhatsApp(AGENCY_CONFIG.contact.whatsappNumber);
   const whatsappDirectUrl = `https://wa.me/${sanitizePhoneDigits(
     AGENCY_CONFIG.contact.whatsappNumber
   )}?text=${encodeURIComponent(
@@ -106,7 +109,7 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
                 }
                 className="btn-blue inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-semibold whitespace-nowrap shrink-0"
               >
-                <span>Start a {page.serviceTitle} Project</span>
+                <span>Start {ctaArticle} {proseServiceName} Project</span>
                 <ArrowUpRight className="w-4 h-4" />
               </a>
 
@@ -121,18 +124,22 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
             </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-5 text-sm text-[var(--text-secondary)]">
-              <a
-                href={whatsappDirectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:text-[#2B4DFF] transition-colors"
-              >
-                <MessageCircle className="w-4 h-4 text-[#2B4DFF]" />
-                <span>WhatsApp Desk</span>
-              </a>
-              <span aria-hidden="true" className="text-black/20 dark:text-white/20">
-                /
-              </span>
+              {whatsappConfigured && (
+                <>
+                  <a
+                    href={whatsappDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:text-[#2B4DFF] transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#2B4DFF]" />
+                    <span>WhatsApp Desk</span>
+                  </a>
+                  <span aria-hidden="true" className="text-black/20 dark:text-white/20">
+                    /
+                  </span>
+                </>
+              )}
               <a
                 href={`mailto:${AGENCY_CONFIG.contact.email}`}
                 className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:text-[#2B4DFF] transition-colors"
@@ -154,7 +161,7 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
                 Service Overview
               </p>
               <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-[var(--text-primary)]">
-                How Tambe Agency approaches {page.serviceTitle}
+                How Tambe Agency approaches {proseServiceName}
               </h2>
             </div>
 
@@ -249,7 +256,7 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
                   Visual Direction
                 </p>
                 <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-[var(--text-primary)]">
-                  {page.serviceTitle} studio examples
+                  {proseServiceName} studio examples
                 </h2>
               </div>
               <a
@@ -290,7 +297,7 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/40 p-5 flex flex-col justify-between">
                         <span className="text-xs font-medium text-white/85">
-                          {project.isPlaceholder ? 'AI Concept · Studio Showcase' : 'Featured Work'}
+                          {project.isPlaceholder ? 'Studio Concept' : 'Featured Work'}
                         </span>
                         <h3 className="font-display text-xl font-bold text-white">
                           {project.title}
@@ -334,7 +341,7 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
               Service FAQs
             </p>
             <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-[var(--text-primary)]">
-              Common questions about {page.serviceTitle}
+              Common questions about {proseServiceName}
             </h2>
           </div>
 
@@ -361,11 +368,12 @@ export const ServiceLandingPage: React.FC<ServiceLandingPageProps> = ({
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <div className="px-6 pb-6 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
-                      {faq.answer}
-                    </div>
-                  )}
+                  <div
+                    hidden={!isOpen}
+                    className="px-6 pb-6 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]"
+                  >
+                    {faq.answer}
+                  </div>
                 </div>
               );
             })}

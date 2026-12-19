@@ -38,11 +38,12 @@ export const FaqSection: React.FC = () => {
                   />
                 </button>
 
-                {isOpen && (
-                  <div className="px-6 pb-6 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
-                    {faq.answer}
-                  </div>
-                )}
+                <div
+                  hidden={!isOpen}
+                  className="px-6 pb-6 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]"
+                >
+                  {faq.answer}
+                </div>
               </div>
             );
           })}

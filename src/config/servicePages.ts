@@ -6,7 +6,8 @@ export type AgencyRoutePath =
   | '/reel-editing/'
   | '/social-media-marketing/'
   | '/meta-google-ads/'
-  | '/website-development/';
+  | '/website-development/'
+  | '/influencer-marketing/';
 
 export type ServiceRoutePath = Exclude<AgencyRoutePath, '/'>;
 
@@ -43,10 +44,10 @@ export interface ServicePageContent {
 
 export const HOMEPAGE_SEO = {
   path: '/' as const,
-  title: 'Tambe Agency | Digital Marketing, Web Design & Creative Technology',
+  title: 'Tambe Agency | Digital Marketing & Web Agency in India',
   description:
-    'Tambe Agency is a digital marketing and creative technology agency in Maharashtra, India offering Thumbnail Designing, Reel Editing, Meta & Google Ads, Website Developing, Social Media Management (SMM), and Influencer Marketing.',
-  lastmod: '2026-12-16',
+    'Tambe Agency offers Thumbnail Designing, Reel Editing, Meta & Google Ads, Website Development, SMM, and Influencer Marketing in Maharashtra, India.',
+  lastmod: '2026-12-19',
 };
 
 export const SERVICE_PAGES: ServicePageContent[] = [
@@ -56,9 +57,9 @@ export const SERVICE_PAGES: ServicePageContent[] = [
     serviceTitle: 'Thumbnail Designing',
     enquiryServiceValue: 'Thumbnail Designing',
     portfolioCategory: 'Thumbnails',
-    seoTitle: 'Thumbnail Designing Services | YouTube & Shorts Packaging — Tambe Agency',
+    seoTitle: 'Thumbnail Designing Services | Tambe Agency',
     metaDescription:
-      'Custom YouTube thumbnail designing, Reels cover frames, and A/B visual hook packaging by Tambe Agency for creators, educators, and brands across Maharashtra and India.',
+      'Custom YouTube thumbnails, Reels cover frames, and A/B visual hook packaging by Tambe Agency for creators and brands across Maharashtra and India.',
     eyebrow: 'Thumbnail Designing · Visual Packaging',
     h1: 'High-CTR Thumbnail Designing Built for Discovery',
     heroSummary:
@@ -123,7 +124,7 @@ export const SERVICE_PAGES: ServicePageContent[] = [
       },
     ],
     serviceType: 'YouTube & Social Media Thumbnail Design',
-    lastmod: '2026-12-16',
+    lastmod: '2026-12-19',
   },
   {
     path: '/reel-editing/',
@@ -131,9 +132,9 @@ export const SERVICE_PAGES: ServicePageContent[] = [
     serviceTitle: 'Reel Editing',
     enquiryServiceValue: 'Reel Editing',
     portfolioCategory: 'Reel Editing',
-    seoTitle: 'Reel Editing Services | Short-Form Video Production — Tambe Agency',
+    seoTitle: 'Reel Editing Services | Short-Form Video — Tambe Agency',
     metaDescription:
-      'High-retention Instagram Reels, YouTube Shorts, and UGC ad video editing by Tambe Agency—kinetic captions, sound design, and crisp pacing for brands in Maharashtra and India.',
+      'Instagram Reels, YouTube Shorts, and UGC ad editing with kinetic captions, crisp pacing, and sound design for brands in Maharashtra and India.',
     eyebrow: 'Reel Editing · Short-Form Video',
     h1: 'Short-Form Reel Editing Engineered for Retention',
     heroSummary:
@@ -198,7 +199,7 @@ export const SERVICE_PAGES: ServicePageContent[] = [
       },
     ],
     serviceType: 'Short-Form Video & Reel Editing',
-    lastmod: '2026-12-16',
+    lastmod: '2026-12-19',
   },
   {
     path: '/social-media-marketing/',
@@ -206,9 +207,9 @@ export const SERVICE_PAGES: ServicePageContent[] = [
     serviceTitle: 'SMM (Social Media Management)',
     enquiryServiceValue: 'SMM (Social Media Management)',
     portfolioCategory: 'SMM',
-    seoTitle: 'Social Media Marketing (SMM) & Management Services — Tambe Agency',
+    seoTitle: 'Social Media Marketing (SMM) Services | Tambe Agency',
     metaDescription:
-      'Consistent Social Media Marketing (SMM), monthly content calendars, Instagram carousels, captions, and brand management by Tambe Agency for businesses in Maharashtra and India.',
+      'Consistent Social Media Marketing (SMM), monthly content calendars, carousels, and Instagram management for businesses in Maharashtra and India.',
     eyebrow: 'Social Media Marketing · SMM',
     h1: 'Structured Social Media Marketing That Builds Brand Trust',
     heroSummary:
@@ -273,7 +274,7 @@ export const SERVICE_PAGES: ServicePageContent[] = [
       },
     ],
     serviceType: 'Social Media Marketing and Management',
-    lastmod: '2026-12-16',
+    lastmod: '2026-12-19',
   },
   {
     path: '/meta-google-ads/',
@@ -281,9 +282,9 @@ export const SERVICE_PAGES: ServicePageContent[] = [
     serviceTitle: 'Meta & Google Ads',
     enquiryServiceValue: 'Meta & Google Ads',
     portfolioCategory: 'Meta & Google Ads',
-    seoTitle: 'Meta & Google Ads Management Agency | Paid Lead Funnels — Tambe Agency',
+    seoTitle: 'Meta & Google Ads Management | Tambe Agency',
     metaDescription:
-      'Transparent Meta Ads (Instagram & Facebook) and Google Search & YouTube Ads management with pixel conversion tracking and WhatsApp lead funnels by Tambe Agency.',
+      'Transparent Meta Ads and Google Search & YouTube Ads management with pixel tracking and lead funnels by Tambe Agency in Maharashtra, India.',
     eyebrow: 'Meta & Google Ads · Paid Acquisition',
     h1: 'Meta & Google Ads Built Around Real Lead Quality',
     heroSummary:
@@ -348,7 +349,7 @@ export const SERVICE_PAGES: ServicePageContent[] = [
       },
     ],
     serviceType: 'Meta Ads and Google Ads Campaign Management',
-    lastmod: '2026-12-16',
+    lastmod: '2026-12-19',
   },
   {
     path: '/website-development/',
@@ -356,7 +357,7 @@ export const SERVICE_PAGES: ServicePageContent[] = [
     serviceTitle: 'Website Developing',
     enquiryServiceValue: 'Website Developing',
     portfolioCategory: 'Websites',
-    seoTitle: 'Website Development Services | Fast SEO & Conversion Sites — Tambe Agency',
+    seoTitle: 'Website Development Services | Tambe Agency',
     metaDescription:
       'Custom responsive business websites, ad landing pages, booking flows, and technical SEO-ready web builds by Tambe Agency in Maharashtra, India.',
     eyebrow: 'Website Developing · Web Engineering',
@@ -423,7 +424,82 @@ export const SERVICE_PAGES: ServicePageContent[] = [
       },
     ],
     serviceType: 'Custom Website Development & Technical SEO',
-    lastmod: '2026-12-16',
+    lastmod: '2026-12-19',
+  },
+  {
+    path: '/influencer-marketing/',
+    slug: 'influencer-marketing',
+    serviceTitle: 'Influencer Marketing Agency',
+    enquiryServiceValue: 'Influencer Marketing Agency',
+    portfolioCategory: 'Influencer Marketing',
+    seoTitle: 'Influencer Marketing Agency India | Tambe Agency',
+    metaDescription:
+      'Regional and pan-India creator partnerships, scripted UGC reels, product seeding, and campaign coordination managed by Tambe Agency.',
+    eyebrow: 'Influencer Marketing · Creator Partnerships',
+    h1: 'Influencer Marketing Built on Audience Fit',
+    heroSummary:
+      'Structured collaborations with regional Maharashtra and pan-India creators—combining thoughtful creator vetting, scripted briefs, and clear deliverable tracking.',
+    overviewParagraphs: [
+      'Effective creator marketing depends on real audience alignment rather than chasing raw follower counts. Tambe Agency matches your brand with regional Marathi, Hindi, and English creators whose tone and audience match your actual buyer profile.',
+      'From initial shortlisting and negotiation through creative scripting, product coordination, and post-campaign review, we manage the moving parts so your team can run creator launches alongside SMM and Meta Ads smoothly.',
+    ],
+    idealFor: [
+      'D2C brands launching new products or seasonal offers across India',
+      'Cafés, real estate developments, clinics, and retail stores targeting Maharashtra',
+      'Founders needing authentic UGC reels to test inside paid Meta and YouTube campaigns',
+    ],
+    deliverables: [
+      'Audience-fit creator shortlist segmented by niche, language, and geography',
+      'Campaign brief development, talking-point hooks, and deliverable checklists',
+      'Outreach coordination, scheduling, and draft approval before publishing',
+      'UGC video rights coordination for paid ad whitelisting or repurposing',
+      'Post-campaign summary covering reach, engagement, and content performance notes',
+    ],
+    process: [
+      {
+        step: '01',
+        title: 'Goal & Audience Definition',
+        description:
+          'Align campaign goals—local awareness, product demos, or UGC ad assets—with your target regions and languages.',
+      },
+      {
+        step: '02',
+        title: 'Creator Discovery & Vetting',
+        description:
+          'Shortlist relevant creators by content quality, comment authenticity, and audience overlap rather than vanity metrics.',
+      },
+      {
+        step: '03',
+        title: 'Briefing & Production',
+        description:
+          'Coordinate scripts, product shipping, shooting timelines, and pre-publish draft reviews.',
+      },
+      {
+        step: '04',
+        title: 'Launch & Review',
+        description:
+          'Track go-live dates, capture performance notes, and identify winning creator angles for future ads.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can you run regional campaigns in Marathi and Hindi across Maharashtra?',
+        answer:
+          'Yes. We coordinate campaigns with regional Marathi, Hindi, and English creators as well as pan-India niche voices depending on your service area.',
+      },
+      {
+        question: 'Can creator videos be reused inside our Meta Ads campaigns?',
+        answer:
+          'When usage rights are agreed upfront in the creator brief, UGC reels produced during the campaign can be tested inside your Meta and YouTube ad accounts.',
+      },
+      {
+        question: 'How do you pick creators for a campaign?',
+        answer:
+          'We evaluate content consistency, audience relevance, comment quality, and location fit before sending a shortlist for your approval.',
+      },
+    ],
+    serviceType: 'Influencer Marketing and Creator Campaign Management',
+    lastmod: '2026-12-19',
   },
 ];
 

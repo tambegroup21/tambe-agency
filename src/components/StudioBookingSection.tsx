@@ -5,6 +5,7 @@ import {
   buildWhatsAppBookingUrl,
   formatSlotAvailability,
   generateBookingReference,
+  hasConfiguredWhatsApp,
   makeBookingKey,
   sanitizeBookingKeys,
   validateBookingForm,
@@ -304,15 +305,29 @@ export const StudioBookingSection: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <a
-                    href={confirmation.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-blue inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Send Confirmation on WhatsApp</span>
-                  </a>
+                  {hasConfiguredWhatsApp(AGENCY_CONFIG.contact.whatsappNumber) ? (
+                    <a
+                      href={confirmation.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-blue inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Send Confirmation on WhatsApp</span>
+                    </a>
+                  ) : (
+                    <a
+                      href={`mailto:${AGENCY_CONFIG.contact.email}?subject=${encodeURIComponent(
+                        `Studio Booking ${confirmation.reference} — ${confirmation.serviceName}`
+                      )}&body=${encodeURIComponent(
+                        `Hello Tambe Agency,\n\nI would like to confirm my studio slot.\nReference: ${confirmation.reference}\nSession: ${confirmation.serviceName}\nDate: ${confirmation.date}\nTime: ${confirmation.slotTime} IST\nName: ${confirmation.clientName}`
+                      )}`}
+                      className="btn-blue inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Email Booking Confirmation</span>
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => setConfirmation(null)}

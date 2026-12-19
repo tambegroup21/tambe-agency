@@ -1,12 +1,14 @@
 import React from 'react';
 import { ArrowUpRight, Moon, Sun } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
-import { sanitizeSafeExternalUrl } from '../utils/agencyLogic';
+import { SERVICE_PAGES, type AgencyRoutePath } from '../config/servicePages';
+import { sanitizeSocialProfileUrl } from '../utils/agencyLogic';
 
 interface FooterProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onStartProject: () => void;
+  onNavigate?: (path: AgencyRoutePath) => void;
 }
 
 const SocialIcon: React.FC<{ name: string }> = ({ name }) => {
@@ -50,6 +52,7 @@ export const Footer: React.FC<FooterProps> = ({
   isDark,
   onToggleTheme,
   onStartProject,
+  onNavigate,
 }) => {
   return (
     <footer className="pt-20 pb-12 relative overflow-hidden">
@@ -81,6 +84,40 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
+        {/* Internal Service Navigation for Users & Crawlers */}
+        <nav
+          aria-label="Services"
+          className="pb-6 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs font-medium text-[var(--text-secondary)]"
+        >
+          <a
+            href="/"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('/');
+              }
+            }}
+            className="hover:text-[#2B4DFF] dark:hover:text-[#6B85FF] transition-colors"
+          >
+            Home
+          </a>
+          {SERVICE_PAGES.map((service) => (
+            <a
+              key={service.path}
+              href={service.path}
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate(service.path);
+                }
+              }}
+              className="hover:text-[#2B4DFF] dark:hover:text-[#6B85FF] transition-colors"
+            >
+              {service.serviceTitle}
+            </a>
+          ))}
+        </nav>
+
         {/* Quiet Minimal Footer */}
         <div className="pt-8 border-t border-black/8 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-4 text-sm text-[var(--text-secondary)]">
@@ -88,12 +125,19 @@ export const Footer: React.FC<FooterProps> = ({
               {AGENCY_CONFIG.brand.wordmark}
             </span>
             <span aria-hidden="true">·</span>
+            <a
+              href={`mailto:${AGENCY_CONFIG.contact.email}`}
+              className="hover:text-[#2B4DFF] transition-colors"
+            >
+              {AGENCY_CONFIG.contact.email}
+            </a>
+            <span aria-hidden="true">·</span>
             <span>{AGENCY_CONFIG.brand.copyright}</span>
           </div>
 
           <div className="flex items-center gap-3">
             {AGENCY_CONFIG.socials.map((social) => {
-              const safeHref = sanitizeSafeExternalUrl(social.url);
+              const safeHref = sanitizeSocialProfileUrl(social.url);
               if (!safeHref) return null;
               return (
                 <a

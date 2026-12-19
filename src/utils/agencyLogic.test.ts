@@ -7,16 +7,19 @@ import {
   filterProjects,
   formatSlotAvailability,
   generateBookingReference,
+  hasConfiguredWhatsApp,
   makeBookingKey,
   sanitizeBookingKeys,
   sanitizeGoogleFormId,
   sanitizeSafeExternalUrl,
+  sanitizeSocialProfileUrl,
   stripControlChars,
   validateBookingForm,
   validateEnquiryForm,
 } from './agencyLogic';
 import {
   PRODUCTION_SITE_ORIGIN,
+  buildNotFoundHtml,
   buildRobotsTxt,
   buildSitemapXml,
   getCanonicalSitemapEntries,
@@ -207,27 +210,42 @@ test('SEO helpers generate valid canonical robots.txt and sitemap.xml and reject
   assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/social-media-marketing\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/meta-google-ads\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/website-development\/<\/loc>/);
-  assert.match(sitemap, /<lastmod>2026-12-16<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/tambeagency\.netlify\.app\/influencer-marketing\/<\/loc>/);
+  assert.match(sitemap, /<lastmod>2026-12-19<\/lastmod>/);
   assert.ok(!sitemap.includes('run.app'));
   assert.ok(!robots.includes('run.app'));
 });
 
-test('service page routing, canonical metadata, JSON-LD, and HTML injection work accurately', () => {
+test('service page routing, canonical metadata, JSON-LD, 404 page, and contact guards work accurately', () => {
+  assert.equal(hasConfiguredWhatsApp('919800000000'), false);
+  assert.equal(hasConfiguredWhatsApp(''), false);
+  assert.equal(hasConfiguredWhatsApp('919876543210'), true);
+  assert.equal(sanitizeSocialProfileUrl('https://instagram.com'), '');
+  assert.equal(sanitizeSocialProfileUrl('https://instagram.com/'), '');
+  assert.equal(sanitizeSocialProfileUrl('https://instagram.com/tambeagency'), 'https://instagram.com/tambeagency');
+
   assert.equal(normalizeRoutePath('/thumbnail-designing'), '/thumbnail-designing/');
   assert.equal(normalizeRoutePath('/reel-editing/'), '/reel-editing/');
+  assert.equal(normalizeRoutePath('/influencer-marketing'), '/influencer-marketing/');
   assert.equal(normalizeRoutePath('/unknown-route'), '/');
-  assert.equal(SERVICE_PAGES.length, 5);
+  assert.equal(SERVICE_PAGES.length, 6);
+
+  const homeSeo = getRouteSeoMetadata('/');
+  assert.ok(homeSeo.title.length <= 60, `home title too long: ${homeSeo.title.length}`);
+  assert.ok(homeSeo.description.length <= 160, `home desc too long: ${homeSeo.description.length}`);
 
   const seenTitles = new Set<string>();
   for (const page of SERVICE_PAGES) {
     const seo = getRouteSeoMetadata(page.path);
     assert.equal(seo.canonicalUrl, `https://tambeagency.netlify.app${page.path}`);
+    assert.ok(seo.title.length <= 60, `${page.path} title too long: ${seo.title.length}`);
+    assert.ok(seo.description.length <= 160, `${page.path} desc too long: ${seo.description.length}`);
     assert.ok(!seenTitles.has(seo.title));
     seenTitles.add(seo.title);
 
     const graph = seo.jsonLd['@graph'] as Array<Record<string, unknown>>;
     const types = graph.map((n) => n['@type']);
-    assert.deepEqual(types, ['WebSite', 'Organization', 'WebPage', 'BreadcrumbList', 'Service']);
+    assert.deepEqual(types, ['WebSite', 'Organization', 'WebPage', 'BreadcrumbList', 'Service', 'FAQPage']);
     assert.equal((graph[0] as { alternateName?: string }).alternateName, 'TA');
   }
 
@@ -236,4 +254,8 @@ test('service page routing, canonical metadata, JSON-LD, and HTML injection work
   const injected = injectRouteSeoIntoHtml(baseHtml, '/reel-editing/', '<h1>Short-Form Reel Editing</h1>');
   assert.match(injected, /<link rel="canonical" href="https:\/\/tambeagency\.netlify\.app\/reel-editing\/" \/>/);
   assert.match(injected, /<div id="root"><h1>Short-Form Reel Editing<\/h1><\/div>/);
+
+  const notFound = buildNotFoundHtml(PRODUCTION_SITE_ORIGIN);
+  assert.match(notFound, /name="robots" content="noindex, follow"/);
+  assert.match(notFound, /href="\/influencer-marketing\/"/);
 });

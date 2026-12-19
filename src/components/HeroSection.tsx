@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Calendar, MessageCircle, Moon, Sun } from 'lucide-react';
 import { AGENCY_CONFIG } from '../config/agencyConfig';
-import { sanitizePhoneDigits } from '../utils/agencyLogic';
+import { hasConfiguredWhatsApp, sanitizePhoneDigits } from '../utils/agencyLogic';
 
 interface HeroSectionProps {
   isDark: boolean;
@@ -37,8 +37,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
+  const whatsappConfigured = hasConfiguredWhatsApp(AGENCY_CONFIG.contact.whatsappNumber);
   const whatsappDirectUrl = `https://wa.me/${sanitizePhoneDigits(AGENCY_CONFIG.contact.whatsappNumber)}?text=${encodeURIComponent(
     'Hello Tambe Agency, I would like to discuss a project.'
+  )}`;
+  const emailDirectUrl = `mailto:${AGENCY_CONFIG.contact.email}?subject=${encodeURIComponent(
+    'Project Enquiry — Tambe Agency'
   )}`;
 
   return (
@@ -104,13 +108,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             {/* Quiet Workspace & Studio Controls Row */}
             <div className="mt-8 flex flex-wrap items-center gap-5 text-sm text-[var(--text-secondary)]">
               <a
-                href={whatsappDirectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={whatsappConfigured ? whatsappDirectUrl : emailDirectUrl}
+                target={whatsappConfigured ? '_blank' : undefined}
+                rel={whatsappConfigured ? 'noopener noreferrer' : undefined}
                 className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)] hover:text-[#2B4DFF] transition-colors whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 text-[#2B4DFF]" />
-                <span>WhatsApp Desk</span>
+                <span>{whatsappConfigured ? 'WhatsApp Desk' : 'Email Desk'}</span>
               </a>
 
               <span aria-hidden="true" className="text-black/20 dark:text-white/20">
